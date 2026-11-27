@@ -1,4 +1,4 @@
-/* UI, published news and duty pharmacies. Catalog and analytics retain their own modules. */
+/* UI, published news and duty pharmacies. Analytics retains its own module. */
 (() => {
   'use strict';
   const paths = {
@@ -30,7 +30,24 @@
   const chat = document.getElementById('chatbox'), chatButton = document.getElementById('chatBtn');
   function syncChat(){const open=chat.classList.contains('open');chat.inert=!open;chatButton.setAttribute('aria-expanded',String(open));chatButton.setAttribute('aria-label',open?'Cerrar asistente FarmaJovi':'Abrir asistente FarmaJovi');if(open)document.getElementById('chatInput').focus();}
   function closeChat(){if(chat.classList.contains('open')){chat.classList.remove('open');syncChat();chatButton.focus();}}
-  chatButton.addEventListener('click',syncChat);
+  chatButton.addEventListener('click',()=>{chat.classList.toggle('open');syncChat();});
+  const chatForm=document.getElementById('chatForm'), chatInput=document.getElementById('chatInput'), messages=document.getElementById('messages');
+  chatForm.addEventListener('submit',event=>{
+    event.preventDefault();
+    if(!chatInput.value.trim())return;
+    const reply=document.createElement('div');
+    reply.className='msg';
+    reply.textContent='El listado de precios anterior fue retirado. Para consultar al equipo, abre nuestros ';
+    const contact=document.createElement('a');
+    contact.href='#contacto';
+    contact.textContent='canales de contacto';
+    contact.addEventListener('click',closeChat);
+    reply.append(contact,'.');
+    messages.append(reply);
+    chatInput.value='';
+    messages.scrollTop=messages.scrollHeight;
+  });
+  document.getElementById('year').textContent=new Date().getFullYear();
   document.getElementById('closeChat').addEventListener('click',closeChat);
 
   const text = (tag,value,className) => {const el=document.createElement(tag);el.textContent=value;if(className)el.className=className;return el;};
