@@ -100,14 +100,25 @@
   let pharmacies=[],selectedCity='all',dutyState='loading';
   const norm=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   const val=(row,...keys)=>{for(const key of keys){if(row[key]!=null&&String(row[key]).trim())return String(row[key]).trim();}return '';};
-  const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const activeTurnDate=(instant=new Date())=>{
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(instant).map(({type,value})=>[type,value]));
+    const date=new Date(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)));
+    if(Number(parts.hour)<9)date.setUTCDate(date.getUTCDate()-1);
+    return date.toISOString().slice(0,10);
+  };
+  let dutyDate=null,requestId=0,lastDutyCheck=0;
+  const matchingTurnRows=(rows,date)=>{
+    const local=rows.filter(row=>norm(val(row,'comuna_nombre','comuna'))==='coquimbo'&&val(row,'fecha').slice(0,10)===date);
+    const unique=new Map(local.map(row=>[[val(row,'local_id'),norm(val(row,'local_nombre','nombre')),norm(val(row,'local_direccion','direccion'))].join('|'),row]));
+    return unique.size===1?[...unique.values()]:[];
+  };
   const grid=document.getElementById('turnosLiveGrid');
   const emptyTurnos = message => {const p=text('p',message+' ','turnosEmpty');p.append(link('Consultar fuente oficial ↗','https://seremienlinea.minsal.cl/asdigital/index.php?mfarmacias'));grid.replaceChildren(p);};
   function renderTurnos(){
     const rows=selectedCity==='la serena'?serena24h:selectedCity==='coquimbo'?pharmacies:[...serena24h,...pharmacies];
     grid.replaceChildren();
     const context=document.getElementById('pharmacyContext');
-    if(context)context.textContent=selectedCity==='la serena'?'La Serena · 2 farmacias con atención continua 24 horas. No corresponden a un turno rotativo diario.':selectedCity==='coquimbo'?'Coquimbo · farmacia de turno según la fecha publicada en Farmanet.':'La Serena: atención continua 24 horas · Coquimbo: turno diario de Farmanet.';
+    if(context)context.textContent=selectedCity==='la serena'?'La Serena · 2 farmacias con atención continua 24 horas. No corresponden a un turno rotativo diario.':selectedCity==='coquimbo'?'Coquimbo · turno desde las 09:00 hasta las 08:59 del día siguiente, según Farmanet.':'La Serena: atención continua 24 horas · Coquimbo: turno diario de Farmanet.';
     rows.forEach(row=>{
       const card=document.createElement('article');card.className='turnoCard';
       const heading=document.createElement('div');heading.className='turnoTop';heading.append(text('h3',val(row,'local_nombre','nombre')||'Farmacia'),text('span',row.continuous?'24 horas':'De turno','turnoStatus'));
@@ -131,26 +142,34 @@
       grid.append(card);
     });
     if(selectedCity!=='la serena'&&!pharmacies.length){
-      const message=dutyState==='loading'?'Consultando el turno de Coquimbo…':dutyState==='error'?'No fue posible consultar el turno de Coquimbo. Revisa el buscador oficial.':'Farmanet no devolvió un turno con fecha de hoy para Coquimbo. Confirma en el buscador oficial.';
+      const message=dutyState==='loading'?'Consultando el turno de Coquimbo…':dutyState==='error'?'No fue posible consultar el turno de Coquimbo. Revisa el buscador oficial.':'Farmanet no devolvió un turno verificable para el período vigente de Coquimbo. Confirma en el buscador oficial.';
       const notice=text('p',message+' ','turnosEmpty');notice.append(link('Consultar fuente oficial ↗','https://seremienlinea.minsal.cl/asdigital/index.php?mfarmacias'));grid.append(notice);
     }
   }
   document.querySelector('.turnosFilters').addEventListener('click',event=>{const button=event.target.closest('[data-city]');if(!button)return;selectedCity=button.dataset.city;document.querySelectorAll('.turnosFilter').forEach(el=>{el.classList.toggle('active',el===button);el.setAttribute('aria-pressed',String(el===button));});renderTurnos();});
   async function loadTurnos(){
-    const source=document.querySelector('.turnosSource');grid.setAttribute('aria-busy','true');dutyState='loading';renderTurnos();
+    const date=activeTurnDate(),seq=++requestId,source=document.querySelector('.turnosSource');
+    if(dutyDate!==date){pharmacies=[];dutyDate=date;source.textContent='Consultando el nuevo período de turno de Coquimbo…';}
+    lastDutyCheck=Date.now();grid.setAttribute('aria-busy','true');dutyState='loading';renderTurnos();
     try{
       const data=await getJSON('https://midas.minsal.cl/farmacia_v2/WS/getLocalesTurnos.php');
       const rows=Array.isArray(data)?data:(data.data||data.results||[]);
       if(!Array.isArray(rows))throw Error('Invalid duty response');
-      const local=rows.filter(row=>norm(val(row,'comuna_nombre','comuna'))==='coquimbo');
-      pharmacies=local.filter(row=>val(row,'fecha').slice(0,10)===today());
+      if(seq!==requestId)return;
+      if(activeTurnDate()!==date){loadTurnos();return;}
+      pharmacies=matchingTurnRows(rows,date);
       dutyState='ready';
       renderTurnos();
-      source.textContent=pharmacies.length?'Turno de Coquimbo consultado en Farmanet · '+new Date().toLocaleTimeString('es-CL',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit'}):'Sin turno con fecha de hoy para Coquimbo en la respuesta de Farmanet.';
-    }catch{pharmacies=[];dutyState='error';source.textContent='No fue posible verificar el turno de Coquimbo en vivo.';renderTurnos();}
-    finally{grid.setAttribute('aria-busy','false');}
+      source.textContent=pharmacies.length?'Turno de Coquimbo consultado en Farmanet · '+new Date().toLocaleTimeString('es-CL',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit'}):'Sin turno verificable para el período vigente de Coquimbo en Farmanet.';
+     }catch{if(seq!==requestId)return;pharmacies=[];dutyState='error';source.textContent='No fue posible verificar el turno de Coquimbo en vivo.';renderTurnos();}
+    finally{if(seq===requestId)grid.setAttribute('aria-busy','false');}
   }
   loadTurnos();
+  const refreshDuty=()=>{if(activeTurnDate()!==dutyDate||Date.now()-lastDutyCheck>=5*60*1000)loadTurnos();};
+  const scheduleDuty=()=>{setTimeout(()=>{refreshDuty();scheduleDuty();},60000-Date.now()%60000+50);};
+  scheduleDuty();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDuty();});
+  window.addEventListener('focus',refreshDuty);
 
   // Keep real browser installation; never pretend a web app is an executable download.
   let deferred=null;
