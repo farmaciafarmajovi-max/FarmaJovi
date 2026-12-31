@@ -28,24 +28,48 @@
   ['inicio','servicios','precios','noticias','turnos'].forEach(id=>observer.observe(document.getElementById(id)));
 
   const chat = document.getElementById('chatbox'), chatButton = document.getElementById('chatBtn');
-  function syncChat(){const open=chat.classList.contains('open');chat.inert=!open;chatButton.setAttribute('aria-expanded',String(open));chatButton.setAttribute('aria-label',open?'Cerrar asistente FarmaJovi':'Abrir asistente FarmaJovi');if(open)document.getElementById('chatInput').focus();}
-  function closeChat(){if(chat.classList.contains('open')){chat.classList.remove('open');syncChat();chatButton.focus();}}
-  chatButton.addEventListener('click',()=>{chat.classList.toggle('open');syncChat();});
   const chatForm=document.getElementById('chatForm'), chatInput=document.getElementById('chatInput'), messages=document.getElementById('messages');
+  const faqTopics = {
+    estado: ['FarmaJovi está en pausa, pendiente de documentación para su apertura oficial. Aún no anunciamos una fecha de apertura. Consulta antes de planificar una visita.', '#estado-proyecto', 'Ver estado del proyecto'],
+    catalogo: ['Los productos, presentaciones y precios de la vitrina son ejemplos ficticios. No representan precios vigentes, ofertas, inventario ni disponibilidad. No se realizan ventas, pedidos ni reservas.', '#precios', 'Ver catálogo de prueba'],
+    turnos: ['Si necesitas una farmacia en funcionamiento, revisa las alternativas de turno y de atención continua en La Serena y Coquimbo. Confirma la atención antes de trasladarte.', '#turnos', 'Consultar farmacias de turno'],
+    fuentes: ['Tenemos una sección con fuentes oficiales de información sanitaria, alertas y seguridad de medicamentos. No sustituye la atención de un profesional de salud.', '#orientacion', 'Consultar fuentes oficiales'],
+    instalar: ['Busca el botón «Instalar app» de esta página. En iPhone, abre la web en Safari y selecciona Compartir → Añadir a pantalla de inicio.', '#faq', 'Ver preguntas frecuentes'],
+    salud: ['No puedo evaluar síntomas, indicar dosis, recomendar tratamientos personales o revisar recetas. No compartas datos de salud aquí. Consulta a un profesional de salud; si se trata de una emergencia, acude a un servicio de urgencias.', '#orientacion', 'Ver fuentes oficiales'],
+    contacto: ['Para consultas sobre el proyecto, usa el botón «Hablar con el equipo» de abajo o nuestros otros canales. Este chat es automático; no hay un operador humano conectado aquí.', '#contacto', 'Ver canales de contacto'],
+    saludo: ['¡Hola! Puedes consultar sobre el estado del proyecto, la vitrina demostrativa, las farmacias de turno, las fuentes oficiales o la instalación de la app. Usa los botones de arriba.'],
+    otro: ['No tengo una respuesta automática para ese tema. Puedes elegir una consulta rápida o contactar al equipo si se trata del proyecto. No somos un servicio de atención clínica.']
+  };
+  function classifyChat(value){
+    const q=String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    if(/\b(urgencia|emergencia|intoxic|sobredosis|dolor|sintoma|diagnosti|receta|dosis|embaraz|lactanc|alerg|tratamient|efecto secund|contraindic|tomar|medicam\w+.*(?:sirve|puedo)|rut)\w*/.test(q))return 'salud';
+    if(/\b(turno|turnos|24\s*(?:h|horas)|farmacia de turno|farmacia abierta)\b/.test(q))return 'turnos';
+    if(/\b(precio|precios|catalogo|vitrina|stock|compra|comprar|vende|venden|venta|ventas|pedido|pedidos|reservar|reserva|disponible|disponibilidad|producto|productos|demo|demostracion|cuesta|valor|oferta|despacho|envio|pago)\b/.test(q))return 'catalogo';
+    if(/\b(abrir|abierto|apertura|abren|atencion|horario|ubicacion|direccion|pausa|proyecto|local|documentacion|inaugur)\w*/.test(q))return 'estado';
+    if(/\b(instal|iphone|android|aplicacion|app|descargar)\w*/.test(q))return 'instalar';
+    if(/\b(isp|minsal|alerta|alertas|fuente|fuentes|oficial|oficiales|registro sanitario|farmacovigilancia)\b/.test(q))return 'fuentes';
+    if(/\b(whatsapp|wsp|contacto|contactar|correo|telefono|llamar|persona|equipo|humano|hablar)\b/.test(q))return 'contacto';
+    if(/^\s*(hola|buenas|buenos dias|buenas tardes|buenas noches|gracias)[!?.\s]*$/.test(q))return 'saludo';
+    return 'otro';
+  }
+  function syncChat(){const open=chat.classList.contains('open');chat.inert=!open;chatButton.setAttribute('aria-expanded',String(open));chatButton.setAttribute('aria-label',open?'Cerrar asistente FarmaJovi':'Abrir asistente FarmaJovi');document.getElementById('chatBtnLabel').textContent=open?'Cerrar chat':'Chat · Consultas';if(open)chat.querySelector('[data-chat-topic]').focus();}
+  function closeChat(){if(chat.classList.contains('open')){chat.classList.remove('open');syncChat();chatButton.focus();}}
+  chatButton.addEventListener('click',()=>{if(chat.classList.contains('open'))closeChat();else{chat.classList.add('open');syncChat();}});
+  function answerChat(topic){
+    const [message,href,label]=faqTopics[topic]||faqTopics.otro;
+    const reply=document.createElement('div');reply.className='msg';reply.textContent=message;
+    if(href){const anchor=document.createElement('a');anchor.href=href;anchor.textContent=label;anchor.addEventListener('click',()=>{closeChat();const destination=document.querySelector(href);if(destination){destination.setAttribute('tabindex','-1');destination.focus({preventScroll:true});}});reply.append(document.createElement('br'),anchor);}
+    messages.append(reply);
+    while(messages.children.length>15)messages.firstElementChild.remove();
+    messages.scrollTop=messages.scrollHeight;
+  }
+  chat.querySelectorAll('[data-chat-topic]').forEach(button=>button.addEventListener('click',()=>answerChat(button.dataset.chatTopic)));
   chatForm.addEventListener('submit',event=>{
     event.preventDefault();
-    if(!chatInput.value.trim())return;
-    const reply=document.createElement('div');
-    reply.className='msg';
-    reply.textContent='El listado de precios anterior fue retirado. Para consultar al equipo, abre nuestros ';
-    const contact=document.createElement('a');
-    contact.href='#contacto';
-    contact.textContent='canales de contacto';
-    contact.addEventListener('click',closeChat);
-    reply.append(contact,'.');
-    messages.append(reply);
+    const value=chatInput.value.trim();if(!value)return;
+    // Use locally; do not echo, store or forward the visitor's text.
     chatInput.value='';
-    messages.scrollTop=messages.scrollHeight;
+    answerChat(classifyChat(value));
   });
   document.getElementById('year').textContent=new Date().getFullYear();
   document.getElementById('closeChat').addEventListener('click',closeChat);
