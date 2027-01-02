@@ -55,3 +55,9 @@ test('Adapted references disclose digital alteration and retain actual presentat
  assert.equal(u.presentation,'142 Grs');assert.equal(u.price,4500);assert.equal(refs[u.sku].adapted,true);
  assert.equal(refs['6971075392298'].adapted,true);assert.match(read('propuesta.js'),/Imagen ilustrativa adaptada digitalmente/);
 });
+
+test('Revised Aquaphor and L-triptófano file URLs invalidate stale browser caches',()=>{
+ const script=read('propuesta.js'),list=read('catalogo.html');
+ assert.match(script,/const src=photoUrl\(ref\?\.image\)/);assert.match(script,/local\?photoUrl\(url\)/);
+ for(const id of ['4005800223136','7809576419888']){assert.ok(script.includes('product-photos/'+id+'.webp'));assert.ok(list.includes('product-photos/'+id+'.webp?v=20270102v'))}
+});

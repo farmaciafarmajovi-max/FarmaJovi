@@ -136,7 +136,7 @@ test('Public pause and privacy notices remain; new active safe scripts are cache
   for(const f of ['propuesta.js','propuesta-servicios.js'])assert.ok(sw.includes(html.match(new RegExp('src="('+f.replace('.','\\.')+'\\?[^"\\s]+)"'))[1]));
   assert.match(current,/131 \(SAMU\)/);
   assert.match(current,/Enviar consulta farmacéutica por WhatsApp/);
-  assert.match(sw,/farmajovi-v17-catalogo-20270102/);
+  assert.match(sw,/farmajovi-v18-catalogo-20270102/);
 });
 test('Every prior safety intent is preserved in the active redesigned classifier',async()=>{
   const {classifyNavigation}=await import('../propuesta-servicios-core.js');
