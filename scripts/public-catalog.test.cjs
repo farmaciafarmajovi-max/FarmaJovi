@@ -26,19 +26,26 @@ test('No private endpoints or private photo metadata; paused project, accessible
  assert.match(service,/noticia\.html\?id=/);
 });
 
-test('189 approved exact-SKU public photo files, 16 pending; no private metadata',async()=>{
+test('191 approved exact-SKU public photo files, 14 pending; no private metadata',async()=>{
  const refs=JSON.parse(read('catalogo-fotos.json')),keys=Object.keys(refs),ids=new Set(rows.map(r=>r.sku));
- assert.equal(keys.length,189); assert.equal(keys.filter(k=>ids.has(k)).length,189);
+ assert.equal(keys.length,191); assert.equal(keys.filter(k=>ids.has(k)).length,191);
  for(const k of keys){assert.deepEqual(Object.keys(refs[k]),['image']);assert.equal(refs[k].image,'product-photos/'+k+'.webp');const file=fs.readFileSync(path.join(root,refs[k].image));assert.equal(file.subarray(0,4).toString(),'RIFF');assert.equal(file.subarray(8,12).toString(),'WEBP');}
- assert.equal(fs.readdirSync(path.join(root,'product-photos')).length,189);
+ assert.equal(fs.readdirSync(path.join(root,'product-photos')).length,191);
  const {catalogRows}=await import('../propuesta-core.js');
- assert.equal(catalogRows(rows,refs,{photos:'reference'}).length,189);
- assert.equal(catalogRows(rows,refs,{photos:'missing'}).length,16);
+ assert.equal(catalogRows(rows,refs,{photos:'reference'}).length,191);
+ assert.equal(catalogRows(rows,refs,{photos:'missing'}).length,14);
  const list=read('catalogo.html'),page=read('index.html'),script=read('propuesta.js');
- assert.equal((list.match(/href="product-photos\//g)||[]).length,189);
- assert.equal((list.match(/Foto pendiente<\/li>/g)||[]).length,16);
+ assert.equal((list.match(/href="product-photos\//g)||[]).length,191);
+ assert.equal((list.match(/Foto pendiente<\/li>/g)||[]).length,14);
  assert.ok(page.includes('value="reference">Con foto')&&page.includes('value="missing">Pendiente'));
  assert.ok(script.includes("loading='lazy'")&&script.includes('Foto referencial'));
  assert.equal(rows.find(r=>r.sku==='3800032904553').name,'BILKA PASTA DENTAL CHIOS MASTIHA');
  const uc=rows.find(r=>r.sku==='7809576419642'); assert.equal(uc.price,null);assert.equal(uc.presentation,'Presentación por verificar');assert.equal(refs[uc.sku],undefined);
+});
+
+test('Confirmed oral Aloe and new bottle photograph, prices intact',()=>{
+ const aloe=rows.find(r=>r.sku==='850052411312'), bottle=rows.find(r=>r.sku==='3030'), refs=JSON.parse(read('catalogo-fotos.json'));
+ assert.equal(aloe.category,'Suplementos');assert.match(aloe.description,/consumo oral/);assert.equal(aloe.price,8000);
+ assert.equal(bottle.price,500);assert.equal(refs['3030'].image,'product-photos/3030.webp');
+ assert.match(read('catalogo.html'),/Suplementos \(74\)/);assert.match(read('catalogo.html'),/Corporal \(10\)/);
 });

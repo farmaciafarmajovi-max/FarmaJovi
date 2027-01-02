@@ -1,4 +1,4 @@
-const CACHE='farmajovi-v15-fotos-20270102';
+const CACHE='farmajovi-v16-catalogo-20270102';
 const CORE=['./','./index.html','./propuesta.css?v=20270102-fotos','./propuesta.js?v=20270102-fotos','./propuesta-core.js?v=1','./propuesta-servicios.js?v=20270102','./propuesta-servicios-core.js?v=20270102','./site-insights.js?v=20270102','./manifest.webmanifest?v=11','./farmajovi-install-192.png','./farmajovi-install-512.png','./logo-farmajovi-header.jpg?v=20261015-2','./propuesta-hero.webp','./catalogo-publico.json','./catalogo-fotos.json'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('farmajovi-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
