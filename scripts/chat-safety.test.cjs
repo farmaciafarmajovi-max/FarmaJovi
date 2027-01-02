@@ -125,13 +125,23 @@ test('Empty submissions do not answer; history remains bounded',()=>{
   const app=load();assert.equal(app.submit('  '),undefined);
   for(let i=0;i<20;i++)app.submit('hola');assert.equal(app.elements.get('messages').children.length,15);
 });
-test('Public pause and privacy notices remain; cache references use the corrected script',()=>{
+test('Public pause and privacy notices remain; new active safe scripts are cached',()=>{
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+  const current=fs.readFileSync(path.join(root,'propuesta-servicios.js'),'utf8');
   assert.match(html,/Proyecto actualmente en pausa/);
-  assert.match(html,/No hay venta, pedidos ni reservas/);
-  assert.match(html,/no es un chat para consultas médicas/);
+  assert.match(html,/no se reciben compras, reservas ni pedidos/);
+  assert.match(html,/no es un chat para consultas médicas/i);
   assert.match(html,/No escribas RUT, recetas, diagnósticos, síntomas/);
-  const version=html.match(/src="(website\.js\?[^"\s]+)"/)[1];
-  assert.ok(sw.includes(version));assert.match(sw,/farmajovi-v13-chat-safety-20270101/);
+  for(const f of ['propuesta.js','propuesta-servicios.js'])assert.ok(sw.includes(html.match(new RegExp('src="('+f.replace('.','\\.')+'\\?[^"\\s]+)"'))[1]));
+  assert.match(current,/131 \(SAMU\)/);
+  assert.match(current,/Enviar consulta farmacéutica por WhatsApp/);
+  assert.match(sw,/farmajovi-v14-redesign-20270102/);
+});
+test('Every prior safety intent is preserved in the active redesigned classifier',async()=>{
+  const {classifyNavigation}=await import('../propuesta-servicios-core.js');
+  const mapping={urgencia:'urgencia',salud:'medical',catalogo:'catalogo',turnos:'turnos',estado:'estado',instalar:'install',fuentes:'informacion',contacto:'contacto',saludo:'unknown',otro:'unknown'};
+  for(const [cat,queries] of Object.entries(cases))for(const query of queries)assert.equal(classifyNavigation(query),mapping[cat],String(query));
+  assert.equal(classifyNavigation('comparador SERNAC'),'comparador-anticonceptivos');
+  assert.equal(classifyNavigation('noticias'),'noticias');
 });

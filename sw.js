@@ -1,5 +1,5 @@
-const CACHE='farmajovi-v13-chat-safety-20270101';
-const CORE=['./','./index.html','./redesign.css?v=20261230-chat-v2','./website.js?v=20270101-chat-safety','./site-insights.js?v=20261017-sernac','./manifest.webmanifest?v=10','./farmajovi-install-192.png','./farmajovi-install-512.png','./logo-farmajovi-header.jpg?v=20261015-2','./farmajovi-storefront.jpg','./farmajovi-interior.jpg'];
+const CACHE='farmajovi-v14-redesign-20270102';
+const CORE=['./','./index.html','./propuesta.css?v=20270102','./propuesta.js?v=20270102','./propuesta-core.js?v=1','./propuesta-servicios.js?v=20270102','./propuesta-servicios-core.js?v=20270102','./site-insights.js?v=20270102','./manifest.webmanifest?v=11','./farmajovi-install-192.png','./farmajovi-install-512.png','./logo-farmajovi-header.jpg?v=20261015-2','./propuesta-hero.webp','./catalogo-publico.json'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('farmajovi-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',event=>{

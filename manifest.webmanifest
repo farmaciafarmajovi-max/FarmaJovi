@@ -1,12 +1,12 @@
 {
   "name": "FarmaJovi | Tu farmacia cercana",
   "short_name": "FarmaJovi",
-  "description": "Farmacia, salud y bienestar en La Serena.",
+  "description": "Catálogo informativo, noticias y recursos farmacéuticos de La Serena. Proyecto en pausa.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fffafa",
-  "theme_color": "#c96879",
+  "theme_color": "#921c53",
   "lang": "es-CL",
   "icons": [
     {

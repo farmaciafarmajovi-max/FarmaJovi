@@ -45,8 +45,9 @@
   document.addEventListener('click', event => {
     const target = event.target.closest('a,button'); if (!target) return;
     if (target.id==='buscarPrecioFijo') price();
+    if(target.classList.contains('product-details'))log('v2|catalog_detail');
     if (target.id==='sernacComparatorLink') log('v2|sernac_comparator');
-    if (target.id==='installAppBtn') log('v2|install_click');
+    if (target.id==='installAppBtn'||target.matches('[data-install-app]')) log('v2|install_click');
     if (target.matches('a')) {
       let url; try { url=new URL(target.href,location.href); } catch { return; }
       if (url.hostname==='wa.me' || url.hostname.endsWith('.whatsapp.com')) log('click:whatsapp');
