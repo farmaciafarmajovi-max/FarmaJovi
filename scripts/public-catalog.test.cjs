@@ -26,17 +26,17 @@ test('No private endpoints or private photo metadata; paused project, accessible
  assert.match(service,/noticia\.html\?id=/);
 });
 
-test('191 approved exact-SKU public photo files, 14 pending; no private metadata',async()=>{
+test('192 approved exact-SKU public image files, 13 pending; no private metadata',async()=>{
  const refs=JSON.parse(read('catalogo-fotos.json')),keys=Object.keys(refs),ids=new Set(rows.map(r=>r.sku));
- assert.equal(keys.length,191); assert.equal(keys.filter(k=>ids.has(k)).length,191);
- for(const k of keys){assert.deepEqual(Object.keys(refs[k]),['image']);assert.equal(refs[k].image,'product-photos/'+k+'.webp');const file=fs.readFileSync(path.join(root,refs[k].image));assert.equal(file.subarray(0,4).toString(),'RIFF');assert.equal(file.subarray(8,12).toString(),'WEBP');}
- assert.equal(fs.readdirSync(path.join(root,'product-photos')).length,191);
+ assert.equal(keys.length,192); assert.equal(keys.filter(k=>ids.has(k)).length,192);
+ for(const k of keys){assert.deepEqual(Object.keys(refs[k]),['6971075392298','6936097112705'].includes(k)?['image','adapted']:['image']);assert.equal(refs[k].image,'product-photos/'+k+'.webp');const file=fs.readFileSync(path.join(root,refs[k].image));assert.equal(file.subarray(0,4).toString(),'RIFF');assert.equal(file.subarray(8,12).toString(),'WEBP');}
+ assert.equal(fs.readdirSync(path.join(root,'product-photos')).length,192);
  const {catalogRows}=await import('../propuesta-core.js');
- assert.equal(catalogRows(rows,refs,{photos:'reference'}).length,191);
- assert.equal(catalogRows(rows,refs,{photos:'missing'}).length,14);
+ assert.equal(catalogRows(rows,refs,{photos:'reference'}).length,192);
+ assert.equal(catalogRows(rows,refs,{photos:'missing'}).length,13);
  const list=read('catalogo.html'),page=read('index.html'),script=read('propuesta.js');
- assert.equal((list.match(/href="product-photos\//g)||[]).length,191);
- assert.equal((list.match(/Foto pendiente<\/li>/g)||[]).length,14);
+ assert.equal((list.match(/href="product-photos\//g)||[]).length,192);
+ assert.equal((list.match(/Foto pendiente<\/li>/g)||[]).length,13);
  assert.ok(page.includes('value="reference">Con foto')&&page.includes('value="missing">Pendiente'));
  assert.ok(script.includes("loading='lazy'")&&script.includes('Foto referencial'));
  assert.equal(rows.find(r=>r.sku==='3800032904553').name,'BILKA PASTA DENTAL CHIOS MASTIHA');
@@ -48,4 +48,10 @@ test('Confirmed oral Aloe and new bottle photograph, prices intact',()=>{
  assert.equal(aloe.category,'Suplementos');assert.match(aloe.description,/consumo oral/);assert.equal(aloe.price,8000);
  assert.equal(bottle.price,500);assert.equal(refs['3030'].image,'product-photos/3030.webp');
  assert.match(read('catalogo.html'),/Suplementos \(74\)/);assert.match(read('catalogo.html'),/Corporal \(10\)/);
+});
+
+test('Adapted references disclose digital alteration and retain actual presentation',()=>{
+ const refs=JSON.parse(read('catalogo-fotos.json')),u=rows.find(r=>r.sku==='6936097112705');
+ assert.equal(u.presentation,'142 Grs');assert.equal(u.price,4500);assert.equal(refs[u.sku].adapted,true);
+ assert.equal(refs['6971075392298'].adapted,true);assert.match(read('propuesta.js'),/Imagen ilustrativa adaptada digitalmente/);
 });
