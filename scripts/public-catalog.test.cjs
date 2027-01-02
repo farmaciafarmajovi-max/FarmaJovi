@@ -12,10 +12,10 @@ test('Catalog filters and pagination cover all categories',async()=>{
  const keys=Object.keys(GROUPS).filter(k=>k!=='all');assert.equal(keys.reduce((n,k)=>n+catalogRows(rows,{}, {collection:k}).length,0),205);
  const match=catalogRows(rows,{}, {query:'7804918452073'});assert.equal(match.length,1);assert.equal(match[0].price,6500);
  assert.equal(catalogRows(rows,{}, {query:'proteccion solar',category:'Protección solar'}).length,2);
- const sorted=catalogRows(rows,{}, {sort:'priceAsc'});assert.ok(sorted[0].price<=sorted.at(-1).price);
+ const sorted=catalogRows(rows,{}, {sort:'priceAsc'});const priced=sorted.filter(r=>r.price!==null);assert.ok(priced[0].price<=priced.at(-1).price);assert.equal(sorted.at(-1).price,null);
  assert.equal(pageRows(rows,2,12).first,13);assert.equal(pageRows(rows,18,12).last,205);
 });
-test('No private endpoints or private photography; paused project, accessible paths',()=>{
+test('No private endpoints or private photo metadata; paused project, accessible paths',()=>{
  const page=read('index.html'),script=read('propuesta.js'),service=read('propuesta-servicios.js'),list=read('catalogo.html');
  assert.match(page,/Proyecto actualmente en pausa/);assert.match(page,/no se reciben compras, reservas ni pedidos/);
  assert.ok(!/farmajovi-web-laboratorio|care-seed|care-references|product-cutouts|product-refs|\/api\/catalog|La Florida/i.test(page+script+service+list));
@@ -24,4 +24,21 @@ test('No private endpoints or private photography; paused project, accessible pa
  assert.match(page,/rel="canonical" href="https:\/\/farmaciafarmajovi-max.github.io\/FarmaJovi\/"/);
  assert.match(list,/205 referencias/);assert.equal((list.match(/<li>/g)||[]).length,205);
  assert.match(service,/noticia\.html\?id=/);
+});
+
+test('189 approved exact-SKU public photo files, 16 pending; no private metadata',async()=>{
+ const refs=JSON.parse(read('catalogo-fotos.json')),keys=Object.keys(refs),ids=new Set(rows.map(r=>r.sku));
+ assert.equal(keys.length,189); assert.equal(keys.filter(k=>ids.has(k)).length,189);
+ for(const k of keys){assert.deepEqual(Object.keys(refs[k]),['image']);assert.equal(refs[k].image,'product-photos/'+k+'.webp');const file=fs.readFileSync(path.join(root,refs[k].image));assert.equal(file.subarray(0,4).toString(),'RIFF');assert.equal(file.subarray(8,12).toString(),'WEBP');}
+ assert.equal(fs.readdirSync(path.join(root,'product-photos')).length,189);
+ const {catalogRows}=await import('../propuesta-core.js');
+ assert.equal(catalogRows(rows,refs,{photos:'reference'}).length,189);
+ assert.equal(catalogRows(rows,refs,{photos:'missing'}).length,16);
+ const list=read('catalogo.html'),page=read('index.html'),script=read('propuesta.js');
+ assert.equal((list.match(/href="product-photos\//g)||[]).length,189);
+ assert.equal((list.match(/Foto pendiente<\/li>/g)||[]).length,16);
+ assert.ok(page.includes('value="reference">Con foto')&&page.includes('value="missing">Pendiente'));
+ assert.ok(script.includes("loading='lazy'")&&script.includes('Foto referencial'));
+ assert.equal(rows.find(r=>r.sku==='3800032904553').name,'BILKA PASTA DENTAL CHIOS MASTIHA');
+ const uc=rows.find(r=>r.sku==='7809576419642'); assert.equal(uc.price,null);assert.equal(uc.presentation,'Presentación por verificar');assert.equal(refs[uc.sku],undefined);
 });
